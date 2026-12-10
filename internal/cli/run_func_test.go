@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"bytes"
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -36,5 +38,29 @@ func TestRun_VersionDoesNotLoadOrSaveConfig(t *testing.T) {
 	}
 	if string(data) != invalidConfig {
 		t.Fatalf("version changed config: %q", data)
+	}
+}
+
+func TestRunUnknownCommandPrintsTheErrorOnce(t *testing.T) {
+	read, write, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := os.Stderr
+	os.Stderr = write
+	runErr := Run(context.Background(), []string{"definitely-not-a-command"})
+	if err := write.Close(); err != nil {
+		t.Fatal(err)
+	}
+	os.Stderr = old
+	var stderr bytes.Buffer
+	if _, err := io.Copy(&stderr, read); err != nil {
+		t.Fatal(err)
+	}
+	if runErr == nil {
+		t.Fatal("expected unknown command to fail")
+	}
+	if got := strings.Count(stderr.String(), "unknown command"); got != 1 {
+		t.Fatalf("unknown command printed %d times:\n%s", got, stderr.String())
 	}
 }

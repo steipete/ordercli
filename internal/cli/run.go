@@ -2,8 +2,6 @@ package cli
 
 import (
 	"context"
-	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 
@@ -15,7 +13,6 @@ func Run(ctx context.Context, args []string) error {
 	root.SetArgs(args)
 	root.SetContext(ctx)
 	if err := root.Execute(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
 		return err
 	}
 	return nil
