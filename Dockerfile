@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1.27
 
-ARG GO_VERSION=1.27.4
-ARG NPM_VERSION=12.0.2
-ARG PLAYWRIGHT_VERSION=1.62.1
+ARG GO_VERSION=1.27.5
+ARG NPM_VERSION=12.2.3
+ARG PLAYWRIGHT_VERSION=1.66.0
 
 FROM golang:${GO_VERSION}-bookworm AS build
 WORKDIR /src
@@ -11,7 +11,7 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/ordercli ./cmd/ordercli
 
-FROM node:26.8.1-bookworm-slim
+FROM node:26.15.0-bookworm-slim
 ARG NPM_VERSION
 ARG PLAYWRIGHT_VERSION
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright

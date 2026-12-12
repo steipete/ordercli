@@ -47,6 +47,11 @@ func TestRunUnknownCommandPrintsTheErrorOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	old := os.Stderr
+	t.Cleanup(func() {
+		os.Stderr = old
+		_ = read.Close()
+		_ = write.Close()
+	})
 	os.Stderr = write
 	runErr := Run(context.Background(), []string{"definitely-not-a-command"})
 	if err := write.Close(); err != nil {

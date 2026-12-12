@@ -168,7 +168,7 @@ func TestEnsureNpmProject_Installs_WithFakeNpm(t *testing.T) {
 set -e
 mkdir -p node_modules/chrome-cookies-secure node_modules/tar node_modules/@tootallnate/once
 echo '{"name":"chrome-cookies-secure","version":"3.0.2"}' > node_modules/chrome-cookies-secure/package.json
-echo '{"name":"tar","version":"7.5.22"}' > node_modules/tar/package.json
+echo '{"name":"tar","version":"7.5.24"}' > node_modules/tar/package.json
 echo '{"name":"@tootallnate/once","version":"2.0.1"}' > node_modules/@tootallnate/once/package.json
 exit 0
 `)
@@ -188,7 +188,7 @@ exit 0
 	if err != nil {
 		t.Fatalf("read package.json: %v", err)
 	}
-	for _, want := range []string{`"chrome-cookies-secure":"3.0.2"`, `"tar":"7.5.22"`, `"@tootallnate/once":"2.0.1"`} {
+	for _, want := range []string{`"chrome-cookies-secure":"3.0.2"`, `"tar":"7.5.24"`, `"@tootallnate/once":"2.0.1"`} {
 		if !strings.Contains(string(pkg), want) {
 			t.Errorf("package.json missing %s: %s", want, pkg)
 		}
@@ -206,7 +206,7 @@ touch npm-invoked
 echo "$*" >> npm-commands
 mkdir -p node_modules/chrome-cookies-secure node_modules/tar node_modules/@tootallnate/once
 echo '{"name":"chrome-cookies-secure","version":"3.0.2"}' > node_modules/chrome-cookies-secure/package.json
-echo '{"name":"tar","version":"7.5.22"}' > node_modules/tar/package.json
+echo '{"name":"tar","version":"7.5.24"}' > node_modules/tar/package.json
 echo '{"name":"@tootallnate/once","version":"2.0.1"}' > node_modules/@tootallnate/once/package.json
 exit 0
 `)
@@ -258,7 +258,7 @@ func TestVerifyInstalledNpmDependencies_RejectsStaleOverride(t *testing.T) {
 	}
 
 	err := verifyInstalledNpmDependencies(dir)
-	if err == nil || !strings.Contains(err.Error(), "installed tar version 7.5.15, want 7.5.22") {
+	if err == nil || !strings.Contains(err.Error(), "installed tar version 7.5.15, want 7.5.24") {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }

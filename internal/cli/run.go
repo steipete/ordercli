@@ -12,10 +12,7 @@ func Run(ctx context.Context, args []string) error {
 	root := newRoot()
 	root.SetArgs(args)
 	root.SetContext(ctx)
-	if err := root.Execute(); err != nil {
-		return err
-	}
-	return nil
+	return root.Execute()
 }
 
 func newRoot() *cobra.Command {

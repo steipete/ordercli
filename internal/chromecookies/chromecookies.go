@@ -22,7 +22,7 @@ var loadScript []byte
 // once v3 is ESM-only; the upstream proxy agent requires CommonJS.
 // npm 12 needs explicit approvals for the native SQLite and Keychain bindings.
 const (
-	npmPackageJSON = `{"private":true,"type":"module","dependencies":{"chrome-cookies-secure":"3.0.2"},"overrides":{"tar":"7.5.22","@tootallnate/once":"2.0.1"},"allowScripts":{"sqlite3@5.1.7":true,"keytar@7.9.0":true}}`
+	npmPackageJSON = `{"private":true,"type":"module","dependencies":{"chrome-cookies-secure":"3.0.2"},"overrides":{"tar":"7.5.24","@tootallnate/once":"2.0.1"},"allowScripts":{"sqlite3@5.1.7":true,"keytar@7.9.0":true}}`
 	npmStateFile   = ".ordercli-dependencies"
 )
 
@@ -164,7 +164,7 @@ func npmProjectCurrent(dir string) bool {
 func verifyInstalledNpmDependencies(dir string) error {
 	required := map[string]string{
 		"chrome-cookies-secure": "3.0.2",
-		"tar":                   "7.5.22",
+		"tar":                   "7.5.24",
 		"@tootallnate/once":     "2.0.1",
 	}
 	seen := make(map[string]bool, len(required))
