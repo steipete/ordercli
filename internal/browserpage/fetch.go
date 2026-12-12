@@ -50,7 +50,7 @@ func ReadText(ctx context.Context, targetURL string, opts Options) (Result, erro
 	}
 	pw := strings.TrimSpace(opts.Playwright)
 	if pw == "" {
-		pw = "playwright@1.62.1"
+		pw = "playwright@1.66.0"
 	}
 
 	td, err := os.MkdirTemp("", "ordercli-browserpage-*")

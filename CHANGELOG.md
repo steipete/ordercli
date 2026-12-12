@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Refresh Go terminal/system modules, Node, npm, Playwright, and the cookie helper’s patched tar dependency; build with Go 1.27.5 while retaining the Go 1.27.0 minimum.
+
+- Print a failed command's error once. Cobra already writes that error and the usage. Thanks @SebTardif.
+
 ## 0.2.4 (2026-11-15)
 
 **Highlights:** Protect Foodora credentials and addresses in error output, and remove temporary Chrome cookie copies after imports.
