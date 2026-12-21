@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestClient_ActiveOrders_DecodeFallback(t *testing.T) {
+func TestClient_ActiveOrders_IgnoresUnknownFields(t *testing.T) {
 	t.Parallel()
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -18,7 +18,6 @@ func TestClient_ActiveOrders_DecodeFallback(t *testing.T) {
 		if r.Header.Get("Authorization") != "Bearer tok" {
 			t.Fatalf("auth=%q", r.Header.Get("Authorization"))
 		}
-		// includes unknown field to trigger DisallowUnknownFields decode failure and fallback
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{
   "status": 200,
@@ -81,7 +80,7 @@ func TestClient_OrderStatus_QueryParams(t *testing.T) {
 	}
 }
 
-func TestClient_OrderReorder_PostJSONFallback(t *testing.T) {
+func TestClient_OrderReorder_IgnoresUnknownFields(t *testing.T) {
 	t.Parallel()
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -96,7 +95,6 @@ func TestClient_OrderReorder_PostJSONFallback(t *testing.T) {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		// unknown field triggers strict decode failure
 		_, _ = w.Write([]byte(`{
   "status": 200,
   "unknown": 1,

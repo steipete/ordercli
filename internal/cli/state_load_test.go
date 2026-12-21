@@ -10,15 +10,13 @@ import (
 
 func TestStateLoad_MigratesLegacyConfig(t *testing.T) {
 	tmpHome := t.TempDir()
-	withEnvMap(t, map[string]string{
-		"HOME":            tmpHome,
-		"XDG_CONFIG_HOME": filepath.Join(tmpHome, ".config"),
-	})
-
-	legacyPath, err := config.LegacyPathFoodcli()
+	t.Setenv("HOME", tmpHome)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(tmpHome, ".config"))
+	current, legacy, err := config.Paths()
 	if err != nil {
 		t.Fatalf("legacy path: %v", err)
 	}
+	legacyPath := legacy[0]
 	if err := os.MkdirAll(filepath.Dir(legacyPath), 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -38,7 +36,7 @@ func TestStateLoad_MigratesLegacyConfig(t *testing.T) {
 	if !st.dirty {
 		t.Fatalf("expected dirty migration")
 	}
-	if st.configPath == "" {
+	if st.configPath != current {
 		t.Fatalf("expected configPath set")
 	}
 
@@ -48,28 +46,4 @@ func TestStateLoad_MigratesLegacyConfig(t *testing.T) {
 	if _, err := os.Stat(st.configPath); err != nil {
 		t.Fatalf("expected new config file: %v", err)
 	}
-}
-
-func withEnvMap(t *testing.T, m map[string]string) {
-	t.Helper()
-	old := map[string]string{}
-	had := map[string]bool{}
-	for k, v := range m {
-		if ov, ok := os.LookupEnv(k); ok {
-			old[k] = ov
-			had[k] = true
-		}
-		if err := os.Setenv(k, v); err != nil {
-			t.Fatalf("setenv %s: %v", k, err)
-		}
-	}
-	t.Cleanup(func() {
-		for k := range m {
-			if had[k] {
-				_ = os.Setenv(k, old[k])
-			} else {
-				_ = os.Unsetenv(k)
-			}
-		}
-	})
 }

@@ -299,3 +299,10 @@ func TestGlovoCLI_OrderOrdersCartAndLogout(t *testing.T) {
 		t.Fatalf("logout did not clear auth/device config: %s", out)
 	}
 }
+
+func TestGlovoOrderRejectsPartialID(t *testing.T) {
+	_, _, err := runCLI(filepath.Join(t.TempDir(), "config.json"), []string{"glovo", "order", "123abc"}, "")
+	if err == nil || !strings.Contains(err.Error(), "invalid order ID") {
+		t.Fatalf("unexpected error %v", err)
+	}
+}

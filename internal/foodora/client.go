@@ -111,9 +111,7 @@ func (c *Client) OAuthTokenRefresh(ctx context.Context, req OAuthRefreshRequest)
 	}
 	values.Set("client_id", clientID)
 
-	token, _, err := c.oauthToken(ctx, values, oauthHeaders{
-		otpMethod: "",
-	})
+	token, _, err := c.oauthToken(ctx, values, oauthHeaders{})
 	return token, err
 }
 
@@ -193,7 +191,7 @@ func (c *Client) OrderReorder(ctx context.Context, orderCode string, body Reorde
 		return out, errors.New("reorder: missing order code")
 	}
 	path := fmt.Sprintf("orders/%s/reorder", url.PathEscape(orderCode))
-	if err := c.postJSON(ctx, path, nil, body, &out); err != nil {
+	if err := c.postJSON(ctx, path, body, &out); err != nil {
 		return out, err
 	}
 	return out, nil
@@ -213,26 +211,7 @@ func (c *Client) oauthToken(ctx context.Context, form url.Values, h oauthHeaders
 		return AuthToken{}, nil, err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Accept", "application/json")
-	if c.userAgent != "" {
-		req.Header.Set("User-Agent", c.userAgent)
-	}
-	if c.originalUA != "" {
-		req.Header.Set("X-Original-User-Agent", c.originalUA)
-	}
-	if c.deviceID != "" {
-		req.Header.Set("X-Device", c.deviceID)
-		req.Header.Set("Device-Id", c.deviceID)
-	}
-	if c.cookieHeader != "" {
-		req.Header.Set("Cookie", c.cookieHeader)
-	}
-	if c.fpAPIKey != "" {
-		req.Header.Set("X-FP-API-KEY", c.fpAPIKey)
-	}
-	if c.appName != "" {
-		req.Header.Set("App-Name", c.appName)
-	}
+	c.setAppHeaders(req)
 	req.Header.Set("X-OTP-Method", h.otpMethod)
 	if h.otpCode != "" {
 		req.Header.Set("X-OTP", h.otpCode)
@@ -276,16 +255,7 @@ func (c *Client) oauthToken(ctx context.Context, form url.Values, h oauthHeaders
 	}
 }
 
-func (c *Client) getJSON(ctx context.Context, path string, query url.Values, out any) error {
-	u := c.baseURL.ResolveReference(&url.URL{Path: path})
-	if len(query) > 0 {
-		u.RawQuery = query.Encode()
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
-	if err != nil {
-		return err
-	}
+func (c *Client) setAppHeaders(req *http.Request) {
 	req.Header.Set("Accept", "application/json")
 	if c.userAgent != "" {
 		req.Header.Set("User-Agent", c.userAgent)
@@ -306,53 +276,23 @@ func (c *Client) getJSON(ctx context.Context, path string, query url.Values, out
 	if c.appName != "" {
 		req.Header.Set("App-Name", c.appName)
 	}
-	if c.globalEntityID != "" {
-		req.Header.Set("X-Global-Entity-ID", c.globalEntityID)
-	}
-	if c.targetISO != "" {
-		req.Header.Set("X-Target-Country-Code-ISO", c.targetISO)
-	}
-	if c.accessToken != "" {
-		req.Header.Set("Authorization", "Bearer "+c.accessToken)
-	}
-
-	res, err := c.http.Do(req)
-	if err != nil {
-		return err
-	}
-	defer res.Body.Close()
-
-	body, err := io.ReadAll(io.LimitReader(res.Body, 4<<20))
-	if err != nil {
-		return err
-	}
-	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		return &HTTPError{
-			Method:     req.Method,
-			URL:        req.URL.String(),
-			StatusCode: res.StatusCode,
-			Body:       body,
-		}
-	}
-
-	dec := json.NewDecoder(bytes.NewReader(body))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(out); err == nil {
-		return nil
-	}
-
-	// Fallback: tolerate API drift by decoding as lenient JSON.
-	if err := json.Unmarshal(body, out); err != nil {
-		return fmt.Errorf("%s: decode JSON: %w", path, err)
-	}
-	return nil
 }
 
-func (c *Client) postJSON(ctx context.Context, path string, query url.Values, in any, out any) error {
+func (c *Client) getJSON(ctx context.Context, path string, query url.Values, out any) error {
 	u := c.baseURL.ResolveReference(&url.URL{Path: path})
 	if len(query) > 0 {
 		u.RawQuery = query.Encode()
 	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return err
+	}
+	return c.doJSON(req, path, out)
+}
+
+func (c *Client) postJSON(ctx context.Context, path string, in, out any) error {
+	u := c.baseURL.ResolveReference(&url.URL{Path: path})
 
 	b, err := json.Marshal(in)
 	if err != nil {
@@ -364,26 +304,11 @@ func (c *Client) postJSON(ctx context.Context, path string, query url.Values, in
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json")
-	if c.userAgent != "" {
-		req.Header.Set("User-Agent", c.userAgent)
-	}
-	if c.originalUA != "" {
-		req.Header.Set("X-Original-User-Agent", c.originalUA)
-	}
-	if c.deviceID != "" {
-		req.Header.Set("X-Device", c.deviceID)
-		req.Header.Set("Device-Id", c.deviceID)
-	}
-	if c.cookieHeader != "" {
-		req.Header.Set("Cookie", c.cookieHeader)
-	}
-	if c.fpAPIKey != "" {
-		req.Header.Set("X-FP-API-KEY", c.fpAPIKey)
-	}
-	if c.appName != "" {
-		req.Header.Set("App-Name", c.appName)
-	}
+	return c.doJSON(req, path, out)
+}
+
+func (c *Client) doJSON(req *http.Request, path string, out any) error {
+	c.setAppHeaders(req)
 	if c.globalEntityID != "" {
 		req.Header.Set("X-Global-Entity-ID", c.globalEntityID)
 	}
@@ -413,13 +338,6 @@ func (c *Client) postJSON(ctx context.Context, path string, query url.Values, in
 		}
 	}
 
-	dec := json.NewDecoder(bytes.NewReader(body))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(out); err == nil {
-		return nil
-	}
-
-	// Fallback: tolerate API drift by decoding as lenient JSON.
 	if err := json.Unmarshal(body, out); err != nil {
 		return fmt.Errorf("%s: decode JSON: %w", path, err)
 	}

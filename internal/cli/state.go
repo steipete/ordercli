@@ -20,43 +20,31 @@ func (s *state) deliveroo() *config.DeliverooConfig { return s.cfg.Deliveroo() }
 func (s *state) glovo() *config.GlovoConfig { return s.cfg.Glovo() }
 
 func (s *state) load() error {
-	if s.configPath == "" {
-		p, err := config.DefaultPath()
+	source := s.configPath
+	if source == "" {
+		current, legacy, err := config.Paths()
 		if err != nil {
 			return err
 		}
-		legacy1, err := config.LegacyPathFoodcli()
-		if err != nil {
-			return err
-		}
-		legacy2, err := config.LegacyPathFoodoracli()
-		if err != nil {
-			return err
-		}
-
-		if _, err := os.Stat(p); err == nil {
-			s.configPath = p
-		} else {
-			for _, legacy := range []string{legacy1, legacy2} {
-				if _, err := os.Stat(legacy); err == nil {
-					cfg, err := config.Load(legacy)
-					if err != nil {
-						return err
-					}
-					s.configPath = p
-					s.cfg = cfg
-					s.dirty = true // migrate to new path on exit
-					return nil
+		s.configPath = current
+		source = current
+		if _, err := os.Stat(current); errors.Is(err, os.ErrNotExist) {
+			for _, path := range legacy {
+				if _, err := os.Stat(path); err == nil {
+					source = path
+					break
 				}
 			}
-			s.configPath = p
 		}
 	}
-	cfg, err := config.Load(s.configPath)
+	cfg, err := config.Load(source)
 	if err != nil {
 		return err
 	}
 	s.cfg = cfg
+	if source != s.configPath {
+		s.markDirty()
+	}
 	return nil
 }
 

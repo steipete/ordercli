@@ -1,11 +1,11 @@
 package cli
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"sort"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -45,10 +45,7 @@ func newHistoryShowCmd(st *state) *cobra.Command {
 			out := cmd.OutOrStdout()
 
 			if asJSON {
-				b, _ := json.MarshalIndent(item, "", "  ")
-				b = append(b, '\n')
-				_, _ = out.Write(b)
-				return nil
+				return writeJSON(out, item)
 			}
 
 			printHistoryDetail(out, item)
@@ -125,13 +122,8 @@ func printHistoryDetail(out io.Writer, item map[string]any) {
 		fmt.Fprintf(out, "address=%s\n", addr)
 	}
 
-	// Helpful: show keys when we can't parse much.
 	if vendor == "" && len(products) == 0 {
-		keys := make([]string, 0, len(item))
-		for k := range item {
-			keys = append(keys, k)
-		}
-		sort.Strings(keys)
+		keys := slices.Sorted(maps.Keys(item))
 		fmt.Fprintf(out, "keys=%s\n", strings.Join(keys, ","))
 	}
 }
@@ -148,12 +140,9 @@ func asString(v any) string {
 		if t == float64(int64(t)) {
 			return strconv.FormatInt(int64(t), 10)
 		}
-		return strings.TrimSpace(strconv.FormatFloat(t, 'f', -1, 64))
+		return strconv.FormatFloat(t, 'f', -1, 64)
 	case bool:
-		if t {
-			return "true"
-		}
-		return "false"
+		return strconv.FormatBool(t)
 	default:
 		return strings.TrimSpace(fmt.Sprint(v))
 	}
@@ -199,9 +188,6 @@ func formatOrderTime(v any) string {
 			return ""
 		}
 		if tt, err := time.Parse(time.RFC3339Nano, s); err == nil {
-			return tt.In(time.Local).Format(time.RFC3339)
-		}
-		if tt, err := time.Parse(time.RFC3339, s); err == nil {
 			return tt.In(time.Local).Format(time.RFC3339)
 		}
 		return s

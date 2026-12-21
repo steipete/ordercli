@@ -3,8 +3,6 @@ package config
 import (
 	"encoding/base64"
 	"encoding/json"
-	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 )
@@ -18,24 +16,6 @@ func TestConfig_Deliveroo(t *testing.T) {
 	d.Market = "uk"
 	if cfg.Providers.Deliveroo == nil || cfg.Providers.Deliveroo.Market != "uk" {
 		t.Fatalf("unexpected: %#v", cfg)
-	}
-}
-
-func TestLegacyPaths(t *testing.T) {
-	p1, err := LegacyPathFoodcli()
-	if err != nil {
-		t.Fatalf("err: %v", err)
-	}
-	if !strings.HasSuffix(p1, string(filepath.Separator)+"foodcli"+string(filepath.Separator)+"config.json") {
-		t.Fatalf("unexpected: %q", p1)
-	}
-
-	p2, err := LegacyPathFoodoracli()
-	if err != nil {
-		t.Fatalf("err: %v", err)
-	}
-	if !strings.HasSuffix(p2, string(filepath.Separator)+"foodoracli"+string(filepath.Separator)+"config.json") {
-		t.Fatalf("unexpected: %q", p2)
 	}
 }
 

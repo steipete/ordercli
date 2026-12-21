@@ -3,9 +3,9 @@
 ## Project Structure & Module Organization
 - `cmd/ordercli/`: CLI entrypoint (`main.go`) and top-level wiring.
 - `internal/cli/`: Cobra commands, CLI state, helpers, and provider routing.
-- `internal/foodora/` and `internal/deliveroo/`: provider clients, models, and behavior.
+- `internal/foodora/`, `internal/deliveroo/` and `internal/glovo/`: provider clients, models, and behavior.
 - `internal/config/`: config loading/validation and JWT helpers.
-- `internal/browserauth/` + `internal/chromecookies/`: Playwright/Chrome cookie/session helpers.
+- `internal/browserauth/`, `internal/browserpage/` and `internal/playwright/` handle browser operations and installation. `internal/browserhistory/` and `internal/chromecookies/` support local browser imports.
 - Tests live alongside code as `*_test.go` in the same directories.
 
 ## Build, Test, and Development Commands
@@ -35,7 +35,7 @@
 ## Configuration & Runtime Notes
 - Config defaults to the OS config directory; override for testing with:
   - `./ordercli --config /tmp/ordercli.json foodora config show`
-- Provider-specific auth flows are documented in `README.md` (Foodora/Deliveroo sections).
+- Provider-specific auth flows are documented in `README.md` (Foodora, Deliveroo and Glovo sections).
 
 ## Food Requests (Agent Behavior)
 - When Peter asks for food/foodora orders, return full order details by default (not summary-only).

@@ -3,6 +3,7 @@ package deliveroo
 import (
 	"context"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -48,52 +49,45 @@ func FetchPublicStatus(ctx context.Context, targetURL string, timeout time.Durat
 func ParsePublicStatus(text string) PublicStatus {
 	lines := compactLines(text)
 	out := PublicStatus{}
-	deliveryIdx := indexOf(lines, "Delivery")
-	orderDetailsIdx := indexOf(lines, "Order Details")
+	const customerPrefix = "This order is for "
+	customer := slices.IndexFunc(lines, func(line string) bool { return strings.HasPrefix(line, customerPrefix) })
+	delivery := slices.Index(lines, "Delivery")
+	details := slices.Index(lines, "Order Details")
+	arrival := slices.Index(lines, "Estimated arrival")
 
-	for _, line := range lines {
-		if strings.HasPrefix(line, "This order is for ") {
-			out.Customer = strings.TrimSpace(strings.TrimPrefix(line, "This order is for "))
-			break
+	// Page sections can move independently. Only a later heading ends a section.
+	sectionAfter := func(start int) []string {
+		if start < 0 {
+			return nil
 		}
-	}
-
-	if idx := indexOf(lines, "Estimated arrival"); idx != -1 {
-		if idx+1 < len(lines) {
-			out.EstimatedArrival = lines[idx+1]
-		}
-		if idx+2 < len(lines) {
-			out.Status = lines[idx+2]
-		}
-		if idx+3 < len(lines) && !isNoiseMarker(lines[idx+3]) {
-			out.StatusDetail = lines[idx+3]
-		}
-	}
-
-	if out.Status == "" {
-		if idx := indexOfPrefixed(lines, "This order is for "); idx != -1 {
-			end := len(lines)
-			if deliveryIdx != -1 {
-				end = deliveryIdx
-			}
-			section := lines[idx+1 : min(idx+3, end)]
-			if len(section) > 0 {
-				out.Status = section[0]
-			}
-			if len(section) > 1 && !isNoiseMarker(section[1]) {
-				out.StatusDetail = section[1]
-			}
-		}
-	}
-
-	if deliveryIdx != -1 {
 		end := len(lines)
-		if orderDetailsIdx != -1 {
-			end = orderDetailsIdx
+		for _, next := range []int{customer, delivery, details, arrival} {
+			if next > start && next < end {
+				end = next
+			}
 		}
-		section := lines[deliveryIdx+1 : end]
+		return lines[start+1 : end]
+	}
+
+	if customer >= 0 {
+		out.Customer = strings.TrimSpace(strings.TrimPrefix(lines[customer], customerPrefix))
+	}
+	status := sectionAfter(customer)
+	if eta := sectionAfter(arrival); len(eta) > 0 {
+		out.EstimatedArrival = eta[0]
+		if len(eta) > 1 {
+			status = eta[1:]
+		}
+	}
+	if len(status) > 0 && !isNoiseMarker(status[0]) {
+		out.Status = status[0]
+		if len(status) > 1 && !isNoiseMarker(status[1]) {
+			out.StatusDetail = status[1]
+		}
+	}
+
+	if section := sectionAfter(delivery); len(section) > 0 {
 		switch len(section) {
-		case 0:
 		case 1:
 			out.Address = section[0]
 		case 2:
@@ -110,14 +104,12 @@ func ParsePublicStatus(text string) PublicStatus {
 		}
 	}
 
-	if idx := orderDetailsIdx; idx != -1 {
-		if idx+1 < len(lines) {
-			out.Restaurant = lines[idx+1]
+	if lines := sectionAfter(details); len(lines) > 0 {
+		out.Restaurant = lines[0]
+		if len(lines) > 1 {
+			out.OrderNumber = lines[1]
 		}
-		if idx+2 < len(lines) {
-			out.OrderNumber = lines[idx+2]
-		}
-		for i := idx + 3; i < len(lines); i++ {
+		for i := 2; i < len(lines); i++ {
 			line := lines[i]
 			if isFooterMarker(line) {
 				break
@@ -149,31 +141,6 @@ func compactLines(text string) []string {
 		lines = append(lines, line)
 	}
 	return lines
-}
-
-func indexOf(lines []string, want string) int {
-	for i, line := range lines {
-		if line == want {
-			return i
-		}
-	}
-	return -1
-}
-
-func indexOfPrefixed(lines []string, prefix string) int {
-	for i, line := range lines {
-		if strings.HasPrefix(line, prefix) {
-			return i
-		}
-	}
-	return -1
-}
-
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
 }
 
 func looksLikeAddress(line string) bool {
