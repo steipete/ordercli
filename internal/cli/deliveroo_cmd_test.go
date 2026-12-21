@@ -121,7 +121,8 @@ func TestDeliverooActiveJSON(t *testing.T) {
 	t.Setenv("DELIVEROO_BEARER_TOKEN", "synthetic")
 	path := filepath.Join(t.TempDir(), "config.json")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Query().Get("state") != "active" {
+		q := r.URL.Query()
+		if q.Get("state") != "active" || q.Has("limit") || q.Has("offset") || q.Get("include_ugc") != "false" {
 			t.Errorf("query = %s", r.URL.RawQuery)
 		}
 		_, _ = w.Write([]byte(`{"orders":[{"id":"one"}],"count":1}`))
