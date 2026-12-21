@@ -22,7 +22,7 @@ var presets = []countryPreset{
 	{Code: "SE", BaseURL: "https://se.fd-api.com/api/v5/", GlobalEntityID: "OP_SE", TargetISO: "SE"},
 }
 
-func newCountriesCmd(st *state) *cobra.Command {
+func newCountriesCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "countries",
 		Short: "List bundled country presets (from the APK)",

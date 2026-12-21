@@ -2,6 +2,8 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
+	"io"
 
 	"github.com/spf13/cobra"
 
@@ -39,4 +41,10 @@ func newRoot() *cobra.Command {
 	cmd.AddCommand(newGlovoCmd(st))
 
 	return cmd
+}
+
+func writeJSON(out io.Writer, value any) error {
+	enc := json.NewEncoder(out)
+	enc.SetIndent("", "  ")
+	return enc.Encode(value)
 }

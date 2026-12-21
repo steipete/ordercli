@@ -12,7 +12,7 @@ import (
 
 func TestFoodoraLogin_BrowserFlow_StoresCookiesAndUA(t *testing.T) {
 	cfgPath := filepath.Join(t.TempDir(), "config.json")
-	setEnv(t, "FOODORA_CLIENT_SECRET", "secret")
+	t.Setenv("FOODORA_CLIENT_SECRET", "secret")
 
 	_, _, err := runCLI(cfgPath, []string{"foodora", "config", "set", "--country", "AT"}, "")
 	if err != nil {

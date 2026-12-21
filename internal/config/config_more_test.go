@@ -71,9 +71,12 @@ func TestAccessTokenExpiresAt_FromJWT(t *testing.T) {
 }
 
 func TestDefaultPath(t *testing.T) {
-	p, err := DefaultPath()
+	p, legacy, err := Paths()
 	if err != nil {
 		t.Fatalf("err: %v", err)
+	}
+	if len(legacy) != 2 || !strings.HasSuffix(legacy[0], filepath.Join("foodcli", "config.json")) || !strings.HasSuffix(legacy[1], filepath.Join("foodoracli", "config.json")) {
+		t.Fatalf("legacy paths = %v", legacy)
 	}
 	if !strings.HasSuffix(p, string(filepath.Separator)+"ordercli"+string(filepath.Separator)+"config.json") {
 		t.Fatalf("unexpected path: %q", p)

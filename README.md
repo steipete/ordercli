@@ -1,14 +1,6 @@
-# 🛵 ordercli — Your takeout timeline, in the terminal.
+# ordercli
 
-Providers:
-- `foodora` (working)
-- `deliveroo` (work in progress; requires `DELIVEROO_BEARER_TOKEN`)
-- `glovo` (work in progress; requires a browser access token)
-
-Concepts (shared CLI UX; provider-specific implementations):
-- `history` (past orders)
-- `orders` (active orders)
-- `order` / `history show` (details)
+View food orders in the terminal. Foodora supports history, tracking and reordering. The Deliveroo integration reads history and active orders. Glovo also supports cart and profile details.
 
 Config lives in your OS config dir by default; override for testing:
 
@@ -46,7 +38,7 @@ docker run --rm -it -v "$PWD/.ordercli:/data" ordercli foodora login --email you
 
 The image includes Node 26 and Playwright Chromium for browser-backed login/status helpers. Host Chrome cookie import still needs explicit cookie DB mounts.
 
-## foodora
+## Foodora
 
 ### Configure country / base URL
 
@@ -169,32 +161,32 @@ Actually call `orders/{orderCode}/reorder` (adds to cart; does not place an orde
 ./ordercli foodora reorder <orderCode> --confirm
 ```
 
-If you have multiple saved addresses, you must pick one:
+With multiple addresses the CLI prefers the selected address, then the default. Pass an explicit ID to override that choice or when neither is set.
 
 ```sh
 ./ordercli foodora reorder <orderCode> --confirm --address-id <id>
 ```
 
-## deliveroo (WIP)
+## Deliveroo
 
-`history` still requires a valid bearer token. `orders` can now fall back to a public Deliveroo status/share page from your local browser history.
+`history` requires a valid bearer token. `orders --json` prints the active orders response when a token is set, or the parsed public status page otherwise. The parser accepts delivery and order details in either order. Apply vouchers or discount codes at checkout in Deliveroo’s app or website.
 
 ```sh
 export DELIVEROO_BEARER_TOKEN='...'
 export DELIVEROO_COOKIE='...' # optional
 ./ordercli deliveroo config set --market uk
 ./ordercli deliveroo history
-./ordercli deliveroo orders # bearer-token path if set
+./ordercli deliveroo orders --once --json
+unset DELIVEROO_BEARER_TOKEN
 ./ordercli deliveroo orders --browser atlas
 ./ordercli deliveroo orders --status-url 'https://deliveroo.co.uk/orders/.../status?...'
 ```
 
 `orders` looks for the most recent Deliveroo status URL in Atlas or Chrome history when no bearer token is present, then renders the page in headless Chromium and extracts the order details.
 
-## glovo (WIP)
+## Glovo
 
-Requires a valid Glovo browser access token. The CLI stores the token redacted in
-`config show` and persists one generated Glovo device URN for repeat requests.
+Glovo requires a valid access token. The CLI stores it in the config file, masks it in `config show`, and saves a device URN for repeat requests. Use the complete numeric ID from `glovo history` with `glovo order`. The lookup searches the 50 most recent orders.
 
 ```sh
 ./ordercli glovo config set --city-code MAD --country-code ES --language en

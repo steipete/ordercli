@@ -1,7 +1,7 @@
 package cli
 
 import (
-	"encoding/json"
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
@@ -14,92 +14,74 @@ import (
 )
 
 func newDeliverooHistoryCmd(st *state) *cobra.Command {
-	var market string
-	var baseURL string
-	var bearerToken string
-	var cookie string
-	var offset int
-	var limit int
-	var includeUgc bool
-	var state string
-	var asJSON bool
+	var opts deliverooHistoryOptions
 
 	cmd := &cobra.Command{
 		Use:   "history",
 		Short: "List past orders (requires DELIVEROO_BEARER_TOKEN)",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg := st.deliveroo()
-
-			m := strings.TrimSpace(market)
-			if m == "" {
-				m = strings.TrimSpace(cfg.Market)
-			}
-			b := strings.TrimSpace(bearerToken)
-			if b == "" {
-				b = strings.TrimSpace(os.Getenv("DELIVEROO_BEARER_TOKEN"))
-			}
-			if b == "" {
-				return errors.New("missing bearer token (set DELIVEROO_BEARER_TOKEN or pass --bearer-token)")
-			}
-			c := strings.TrimSpace(cookie)
-			if c == "" {
-				c = strings.TrimSpace(os.Getenv("DELIVEROO_COOKIE"))
-			}
-
-			u := strings.TrimSpace(baseURL)
-			if u == "" {
-				u = strings.TrimSpace(cfg.BaseURL)
-			}
-
-			cl, err := deliveroo.NewClient(deliveroo.ClientOptions{
-				BaseURL:     u,
-				Market:      m,
-				BearerToken: b,
-				Cookie:      c,
-				Timeout:     20 * time.Second,
-			})
-			if err != nil {
-				return err
-			}
-
-			resp, err := cl.OrderHistory(cmd.Context(), deliveroo.OrderHistoryParams{
-				Offset:     offset,
-				Limit:      limit,
-				IncludeUgc: includeUgc,
-				State:      strings.TrimSpace(state),
-			})
-			if err != nil {
-				return err
-			}
-
-			if asJSON {
-				enc := json.NewEncoder(cmd.OutOrStdout())
-				enc.SetIndent("", "  ")
-				return enc.Encode(resp)
-			}
-
-			out := cmd.OutOrStdout()
-			if len(resp.Orders) == 0 {
-				fmt.Fprintln(out, "no orders")
-				return nil
-			}
-			for _, o := range resp.Orders {
-				fmt.Fprintln(out, o.Summary())
-			}
-			return nil
+			return opts.run(cmd, st)
 		},
 	}
 
-	cmd.Flags().StringVar(&market, "market", "", "market (default: config market)")
-	cmd.Flags().StringVar(&baseURL, "base-url", "", "API base url (default: config base_url or derived from market)")
-	cmd.Flags().StringVar(&bearerToken, "bearer-token", "", "bearer token (or set DELIVEROO_BEARER_TOKEN)")
-	cmd.Flags().StringVar(&cookie, "cookie", "", "cookie header (or set DELIVEROO_COOKIE)")
-	cmd.Flags().IntVar(&offset, "offset", 0, "paging offset")
-	cmd.Flags().IntVar(&limit, "limit", 10, "paging limit")
-	cmd.Flags().BoolVar(&includeUgc, "include-ugc", false, "include UGC in response")
-	cmd.Flags().StringVar(&state, "state", "", "state filter (provider-specific)")
-	cmd.Flags().BoolVar(&asJSON, "json", false, "print raw JSON")
+	cmd.Flags().StringVar(&opts.market, "market", "", "market (default: config market)")
+	cmd.Flags().StringVar(&opts.baseURL, "base-url", "", "API base url (default: config base_url or derived from market)")
+	cmd.Flags().StringVar(&opts.bearerToken, "bearer-token", "", "bearer token (or set DELIVEROO_BEARER_TOKEN)")
+	cmd.Flags().StringVar(&opts.cookie, "cookie", "", "cookie header (or set DELIVEROO_COOKIE)")
+	cmd.Flags().IntVar(&opts.offset, "offset", 0, "paging offset")
+	cmd.Flags().IntVar(&opts.limit, "limit", 10, "paging limit")
+	cmd.Flags().BoolVar(&opts.includeUgc, "include-ugc", false, "include UGC in response")
+	cmd.Flags().StringVar(&opts.state, "state", "", "state filter (provider-specific)")
+	cmd.Flags().BoolVar(&opts.asJSON, "json", false, "print raw JSON")
 	return cmd
+}
+
+type deliverooHistoryOptions struct {
+	market, baseURL, bearerToken, cookie, state string
+	offset, limit                               int
+	includeUgc, asJSON                          bool
+}
+
+func (opts deliverooHistoryOptions) run(cmd *cobra.Command, st *state) error {
+	cfg := st.deliveroo()
+
+	token := cmp.Or(strings.TrimSpace(opts.bearerToken), strings.TrimSpace(os.Getenv("DELIVEROO_BEARER_TOKEN")))
+	if token == "" {
+		return errors.New("missing bearer token (set DELIVEROO_BEARER_TOKEN or pass --bearer-token)")
+	}
+	cl, err := deliveroo.NewClient(deliveroo.ClientOptions{
+		BaseURL:     cmp.Or(strings.TrimSpace(opts.baseURL), cfg.BaseURL),
+		Market:      cmp.Or(strings.TrimSpace(opts.market), cfg.Market),
+		BearerToken: token,
+		Cookie:      cmp.Or(strings.TrimSpace(opts.cookie), os.Getenv("DELIVEROO_COOKIE")),
+	})
+	if err != nil {
+		return err
+	}
+
+	resp, err := cl.OrderHistory(cmd.Context(), deliveroo.OrderHistoryParams{
+		Offset:     opts.offset,
+		Limit:      opts.limit,
+		IncludeUgc: opts.includeUgc,
+		State:      strings.TrimSpace(opts.state),
+	})
+	if err != nil {
+		return err
+	}
+
+	if opts.asJSON {
+		return writeJSON(cmd.OutOrStdout(), resp)
+	}
+
+	out := cmd.OutOrStdout()
+	if len(resp.Orders) == 0 {
+		fmt.Fprintln(out, "no orders")
+		return nil
+	}
+	for _, o := range resp.Orders {
+		fmt.Fprintln(out, o.Summary())
+	}
+	return nil
 }
 
 func newDeliverooOrdersCmd(st *state) *cobra.Command {
@@ -116,12 +98,7 @@ func newDeliverooOrdersCmd(st *state) *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			runOnce := func() error {
 				if strings.TrimSpace(os.Getenv("DELIVEROO_BEARER_TOKEN")) != "" {
-					h := newDeliverooHistoryCmd(st)
-					h.SetArgs([]string{"--state", "active"})
-					h.SetOut(cmd.OutOrStdout())
-					h.SetErr(cmd.ErrOrStderr())
-					h.SetContext(cmd.Context())
-					return h.Execute()
+					return (deliverooHistoryOptions{state: "active", asJSON: asJSON}).run(cmd, st)
 				}
 
 				targetURL := strings.TrimSpace(statusURL)
@@ -139,9 +116,7 @@ func newDeliverooOrdersCmd(st *state) *cobra.Command {
 				}
 
 				if asJSON {
-					enc := json.NewEncoder(cmd.OutOrStdout())
-					enc.SetIndent("", "  ")
-					return enc.Encode(status)
+					return writeJSON(cmd.OutOrStdout(), status)
 				}
 
 				fmt.Fprintln(cmd.OutOrStdout(), status.DetailsString())

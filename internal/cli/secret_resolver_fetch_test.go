@@ -17,7 +17,7 @@ func (f rtFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r)
 
 func TestResolveClientSecret_FetchesAndCaches(t *testing.T) {
 	// touches http.DefaultTransport/env
-	withEnvMap(t, map[string]string{"FOODORA_CLIENT_SECRET": ""})
+	t.Setenv("FOODORA_CLIENT_SECRET", "")
 
 	orig := http.DefaultTransport
 	t.Cleanup(func() { http.DefaultTransport = orig })

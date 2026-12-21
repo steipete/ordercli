@@ -7,7 +7,7 @@ func newFoodoraCmd(st *state) *cobra.Command {
 		Use:   "foodora",
 		Short: "foodora (via fd-api)",
 	}
-	cmd.AddCommand(newCountriesCmd(st))
+	cmd.AddCommand(newCountriesCmd())
 	cmd.AddCommand(newConfigCmd(st))
 	cmd.AddCommand(newCookiesCmd(st))
 	cmd.AddCommand(newSessionCmd(st))

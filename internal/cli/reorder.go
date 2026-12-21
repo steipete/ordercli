@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -69,10 +68,7 @@ func newReorderCmd(st *state) *cobra.Command {
 			}
 
 			if asJSON {
-				b, _ := json.MarshalIndent(resp.Data, "", "  ")
-				b = append(b, '\n')
-				_, _ = cmd.OutOrStdout().Write(b)
-				return nil
+				return writeJSON(cmd.OutOrStdout(), resp.Data)
 			}
 
 			printReorderDetail(cmd.OutOrStdout(), resp.Data)

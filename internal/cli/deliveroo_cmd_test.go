@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -36,7 +37,7 @@ func TestDeliverooCLI_ConfigAndHistory(t *testing.T) {
 		t.Fatalf("unexpected out: %s", out)
 	}
 
-	setEnv(t, "DELIVEROO_BEARER_TOKEN", "tok")
+	t.Setenv("DELIVEROO_BEARER_TOKEN", "tok")
 
 	out, _, err = runCLI(cfgPath, []string{"deliveroo", "history", "--limit", "1"}, "")
 	if err != nil {
@@ -53,6 +54,7 @@ func TestDeliverooCLI_ConfigAndHistory(t *testing.T) {
 }
 
 func TestDeliverooCLI_MissingBearerToken(t *testing.T) {
+	t.Setenv("DELIVEROO_BEARER_TOKEN", "")
 	cfgPath := filepath.Join(t.TempDir(), "config.json")
 	_, _, err := runCLI(cfgPath, []string{"deliveroo", "history"}, "")
 	if err == nil {
@@ -61,6 +63,7 @@ func TestDeliverooCLI_MissingBearerToken(t *testing.T) {
 }
 
 func TestDeliverooCLI_OrdersFallbackToPublicStatus(t *testing.T) {
+	t.Setenv("DELIVEROO_BEARER_TOKEN", "")
 	cfgPath := filepath.Join(t.TempDir(), "config.json")
 
 	origResolve := deliverooResolveLatestStatusURL
@@ -111,5 +114,26 @@ func TestDeliverooCLI_OrdersFallbackToPublicStatus(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Fatalf("missing %q in output: %s", want, out)
 		}
+	}
+}
+
+func TestDeliverooActiveJSON(t *testing.T) {
+	t.Setenv("DELIVEROO_BEARER_TOKEN", "synthetic")
+	path := filepath.Join(t.TempDir(), "config.json")
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		if q.Get("state") != "active" || q.Has("limit") || q.Has("offset") || q.Get("include_ugc") != "false" {
+			t.Errorf("query = %s", r.URL.RawQuery)
+		}
+		_, _ = w.Write([]byte(`{"orders":[{"id":"one"}],"count":1}`))
+	}))
+	defer srv.Close()
+	if _, _, err := runCLI(path, []string{"deliveroo", "config", "set", "--base-url", srv.URL}, ""); err != nil {
+		t.Fatal(err)
+	}
+	out, _, err := runCLI(path, []string{"deliveroo", "orders", "--once", "--json"}, "")
+	var response deliveroo.OrdersResponse
+	if err != nil || json.Unmarshal([]byte(out), &response) != nil || len(response.Orders) != 1 || response.Orders[0].ID != "one" {
+		t.Fatalf("active JSON = %q, err = %v", out, err)
 	}
 }

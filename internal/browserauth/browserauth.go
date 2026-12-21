@@ -13,12 +13,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/steipete/ordercli/internal/foodora"
+	"github.com/steipete/ordercli/internal/playwright"
 )
 
 //go:embed login.mjs
@@ -62,7 +62,7 @@ func OAuthTokenPassword(ctx context.Context, req foodora.OAuthPasswordRequest, o
 	}
 	pw := opts.Playwright
 	if pw == "" {
-		pw = "playwright@1.66.0"
+		pw = playwright.DefaultPackage
 	}
 
 	td, err := os.MkdirTemp("", "ordercli-browserauth-*")
@@ -203,7 +203,7 @@ func parseMfaTriggered(body []byte, headers map[string]string) (foodora.MfaChall
 	return ch, true
 }
 
-func runAuthScriptReal(ctx context.Context, td, scriptPath, outPath string, input []byte, opts PasswordOptions, timeout time.Duration, playwright string) (scriptOutput, error) {
+func runAuthScriptReal(ctx context.Context, td, scriptPath, outPath string, input []byte, opts PasswordOptions, timeout time.Duration, pkg string) (scriptOutput, error) {
 	if _, err := exec.LookPath("node"); err != nil {
 		return scriptOutput{}, errors.New("browserauth: node not found")
 	}
@@ -214,40 +214,8 @@ func runAuthScriptReal(ctx context.Context, td, scriptPath, outPath string, inpu
 	cmdCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	install := exec.CommandContext(cmdCtx, "npm", "install", "--silent", "--no-progress", "--no-fund", "--no-audit", playwright) //nolint:gosec
-	install.Dir = td
-	install.Stdout = io.Discard
-	if opts.LogWriter != nil {
-		install.Stderr = opts.LogWriter
-	} else {
-		install.Stderr = io.Discard
-	}
-	install.Env = append(
-		os.Environ(),
-		"npm_config_loglevel=error",
-	)
-	if err := install.Run(); err != nil {
-		return scriptOutput{}, fmt.Errorf("browserauth: npm install %s: %w", playwright, err)
-	}
-
-	playwrightBin := filepath.Join(td, "node_modules", ".bin", "playwright")
-	if runtime.GOOS == "windows" {
-		playwrightBin += ".cmd"
-	}
-	installBrowsers := exec.CommandContext(cmdCtx, playwrightBin, "install", "chromium") //nolint:gosec
-	installBrowsers.Dir = td
-	installBrowsers.Stdout = io.Discard
-	if opts.LogWriter != nil {
-		installBrowsers.Stderr = opts.LogWriter
-	} else {
-		installBrowsers.Stderr = io.Discard
-	}
-	installBrowsers.Env = append(
-		os.Environ(),
-		"npm_config_loglevel=error",
-	)
-	if err := installBrowsers.Run(); err != nil {
-		return scriptOutput{}, fmt.Errorf("browserauth: playwright install chromium: %w", err)
+	if err := playwright.Install(cmdCtx, td, pkg, opts.LogWriter); err != nil {
+		return scriptOutput{}, fmt.Errorf("browserauth: %w", err)
 	}
 
 	cmd := exec.CommandContext(cmdCtx, "node", scriptPath) //nolint:gosec
@@ -260,12 +228,7 @@ func runAuthScriptReal(ctx context.Context, td, scriptPath, outPath string, inpu
 		"npm_config_loglevel=error",
 	)
 	cmd.Stdin = bytes.NewReader(input)
-	cmd.Stdout = io.Discard
-	if opts.LogWriter != nil {
-		cmd.Stderr = opts.LogWriter
-	} else {
-		cmd.Stderr = io.Discard
-	}
+	cmd.Stderr = opts.LogWriter
 
 	if err := cmd.Run(); err != nil {
 		return scriptOutput{}, fmt.Errorf("browserauth: node run: %w", err)

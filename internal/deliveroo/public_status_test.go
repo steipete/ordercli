@@ -228,3 +228,15 @@ func TestLooksLikeAddress(t *testing.T) {
 		}
 	}
 }
+
+func TestReorderedSections(t *testing.T) {
+	for _, page := range []string{
+		"Order Details\nCafe\nOrder #1\nDelivery\n123 Main St\nThis order is for A\nDelivered",
+		"This order is for A\nDelivered\nOrder Details\nCafe\nOrder #1\nDelivery\n123 Main St",
+	} {
+		s := ParsePublicStatus(page)
+		if s.Status != "Delivered" || s.Customer != "A" || s.Restaurant != "Cafe" || s.Address != "123 Main St" {
+			t.Errorf("parsed %+v", s)
+		}
+	}
+}

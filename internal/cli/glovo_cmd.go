@@ -1,8 +1,8 @@
 package cli
 
 import (
-	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -44,8 +44,6 @@ func newGlovoClient(st *state) (*glovo.Client, error) {
 		Longitude:   cfg.Longitude,
 	})
 }
-
-// Config commands
 
 func newGlovoConfigCmd(st *state) *cobra.Command {
 	cmd := &cobra.Command{
@@ -135,8 +133,6 @@ func newGlovoConfigSetCmd(st *state) *cobra.Command {
 	return cmd
 }
 
-// Session command
-
 func newGlovoSessionCmd(st *state) *cobra.Command {
 	return &cobra.Command{
 		Use:   "session <access_token>",
@@ -158,8 +154,6 @@ func newGlovoSessionCmd(st *state) *cobra.Command {
 	}
 }
 
-// Logout command
-
 func newGlovoLogoutCmd(st *state) *cobra.Command {
 	return &cobra.Command{
 		Use:   "logout",
@@ -173,8 +167,6 @@ func newGlovoLogoutCmd(st *state) *cobra.Command {
 		},
 	}
 }
-
-// History command
 
 func newGlovoHistoryCmd(st *state) *cobra.Command {
 	var offset, limit int
@@ -195,9 +187,7 @@ func newGlovoHistoryCmd(st *state) *cobra.Command {
 			}
 
 			if asJSON {
-				enc := json.NewEncoder(cmd.OutOrStdout())
-				enc.SetIndent("", "  ")
-				return enc.Encode(resp)
+				return writeJSON(cmd.OutOrStdout(), resp)
 			}
 
 			out := cmd.OutOrStdout()
@@ -215,7 +205,6 @@ func newGlovoHistoryCmd(st *state) *cobra.Command {
 
 				items := ""
 				if len(o.Content.Body) > 0 {
-					// Get first few items
 					itemText := o.Content.Body[0].Data
 					lines := strings.Split(itemText, "\n")
 					if len(lines) > 3 {
@@ -242,8 +231,6 @@ func newGlovoHistoryCmd(st *state) *cobra.Command {
 	return cmd
 }
 
-// Order command (single order details)
-
 func newGlovoOrderCmd(st *state) *cobra.Command {
 	var asJSON bool
 
@@ -252,8 +239,8 @@ func newGlovoOrderCmd(st *state) *cobra.Command {
 		Short: "Show details for a single order",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			var orderID int
-			if _, err := fmt.Sscanf(args[0], "%d", &orderID); err != nil {
+			orderID, err := strconv.Atoi(strings.TrimSpace(args[0]))
+			if err != nil {
 				return fmt.Errorf("invalid order ID: %s", args[0])
 			}
 
@@ -268,9 +255,7 @@ func newGlovoOrderCmd(st *state) *cobra.Command {
 			}
 
 			if asJSON {
-				enc := json.NewEncoder(cmd.OutOrStdout())
-				enc.SetIndent("", "  ")
-				return enc.Encode(order)
+				return writeJSON(cmd.OutOrStdout(), order)
 			}
 
 			out := cmd.OutOrStdout()
@@ -304,8 +289,6 @@ func newGlovoOrderCmd(st *state) *cobra.Command {
 	return cmd
 }
 
-// Orders command (active orders tracking)
-
 func newGlovoOrdersCmd(st *state) *cobra.Command {
 	var asJSON bool
 	var watch bool
@@ -329,9 +312,7 @@ func newGlovoOrdersCmd(st *state) *cobra.Command {
 				}
 
 				if asJSON {
-					enc := json.NewEncoder(out)
-					enc.SetIndent("", "  ")
-					return enc.Encode(orders)
+					return writeJSON(out, orders)
 				}
 
 				if len(orders) == 0 {
@@ -340,11 +321,8 @@ func newGlovoOrdersCmd(st *state) *cobra.Command {
 				}
 
 				for _, o := range orders {
-					title := o.Content.Title
-					status := o.LayoutType
-
-					fmt.Fprintf(out, "[%d] %s\n", o.OrderID, title)
-					fmt.Fprintf(out, "    Status: %s\n", status)
+					fmt.Fprintf(out, "[%d] %s\n", o.OrderID, o.Content.Title)
+					fmt.Fprintf(out, "    Status: %s\n", o.LayoutType)
 					if o.CourierName != nil {
 						fmt.Fprintf(out, "    Courier: %s\n", *o.CourierName)
 					}
@@ -355,7 +333,6 @@ func newGlovoOrdersCmd(st *state) *cobra.Command {
 
 			if watch {
 				for {
-					// Clear screen for fresh output
 					fmt.Fprint(out, "\033[2J\033[H")
 					fmt.Fprintf(out, "Active Orders (refreshing every %ds, Ctrl+C to stop)\n\n", interval)
 					if err := printOrders(); err != nil {
@@ -365,7 +342,6 @@ func newGlovoOrdersCmd(st *state) *cobra.Command {
 					case <-cmd.Context().Done():
 						return nil
 					case <-time.After(time.Duration(interval) * time.Second):
-						// Continue to next iteration
 					}
 				}
 			}
@@ -380,8 +356,6 @@ func newGlovoOrdersCmd(st *state) *cobra.Command {
 	return cmd
 }
 
-// Cart command
-
 func newGlovoCartCmd(st *state) *cobra.Command {
 	var asJSON bool
 
@@ -394,7 +368,6 @@ func newGlovoCartCmd(st *state) *cobra.Command {
 				return err
 			}
 
-			// First get user ID
 			user, err := cl.Me(cmd.Context())
 			if err != nil {
 				return fmt.Errorf("failed to get user: %w", err)
@@ -406,9 +379,7 @@ func newGlovoCartCmd(st *state) *cobra.Command {
 			}
 
 			if asJSON {
-				enc := json.NewEncoder(cmd.OutOrStdout())
-				enc.SetIndent("", "  ")
-				return enc.Encode(baskets)
+				return writeJSON(cmd.OutOrStdout(), baskets)
 			}
 
 			out := cmd.OutOrStdout()
@@ -445,8 +416,6 @@ func newGlovoCartCmd(st *state) *cobra.Command {
 	return cmd
 }
 
-// Me command
-
 func newGlovoMeCmd(st *state) *cobra.Command {
 	var asJSON bool
 
@@ -465,9 +434,7 @@ func newGlovoMeCmd(st *state) *cobra.Command {
 			}
 
 			if asJSON {
-				enc := json.NewEncoder(cmd.OutOrStdout())
-				enc.SetIndent("", "  ")
-				return enc.Encode(user)
+				return writeJSON(cmd.OutOrStdout(), user)
 			}
 
 			out := cmd.OutOrStdout()

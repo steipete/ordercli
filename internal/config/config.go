@@ -57,28 +57,14 @@ type GlovoConfig struct {
 	Longitude   float64 `json:"longitude,omitempty"`
 }
 
-func DefaultPath() (string, error) {
+// Paths returns the current config path and its predecessors in migration order.
+func Paths() (string, []string, error) {
 	dir, err := os.UserConfigDir()
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
-	return filepath.Join(dir, "ordercli", "config.json"), nil
-}
-
-func LegacyPathFoodcli() (string, error) {
-	dir, err := os.UserConfigDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(dir, "foodcli", "config.json"), nil
-}
-
-func LegacyPathFoodoracli() (string, error) {
-	dir, err := os.UserConfigDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(dir, "foodoracli", "config.json"), nil
+	path := func(name string) string { return filepath.Join(dir, name, "config.json") }
+	return path("ordercli"), []string{path("foodcli"), path("foodoracli")}, nil
 }
 
 func Load(path string) (Config, error) {
@@ -112,22 +98,21 @@ func Load(path string) (Config, error) {
 		cfg.Providers.Foodora = &legacy
 	}
 
-	if cfg.Version == 0 {
-		cfg.Version = 1
-	}
-	if cfg.Providers.Foodora != nil && cfg.Providers.Foodora.DeviceID == "" {
-		cfg.Providers.Foodora.DeviceID = newDeviceID()
-	}
+	cfg.applyDefaults()
 	return cfg, nil
 }
 
-func Save(path string, cfg Config) error {
+func (cfg *Config) applyDefaults() {
 	if cfg.Version == 0 {
 		cfg.Version = 1
 	}
 	if cfg.Providers.Foodora != nil && cfg.Providers.Foodora.DeviceID == "" {
 		cfg.Providers.Foodora.DeviceID = newDeviceID()
 	}
+}
+
+func Save(path string, cfg Config) error {
+	cfg.applyDefaults()
 
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err

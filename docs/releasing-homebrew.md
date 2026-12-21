@@ -14,6 +14,7 @@ Refresh the local tap, then install or upgrade without removing an existing tap:
 
 ```sh
 brew tap steipete/tap
+brew trust --formula steipete/tap/ordercli
 git -C "$(brew --repo steipete/tap)" pull --ff-only
 brew install steipete/tap/ordercli # use brew upgrade if already installed
 brew test steipete/tap/ordercli

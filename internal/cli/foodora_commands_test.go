@@ -20,7 +20,7 @@ func TestFoodoraCLI_Flow_Login_History_Reorder(t *testing.T) {
 	srv := newFoodoraTestServer(t)
 	defer srv.Close()
 
-	setEnv(t, "FOODORA_CLIENT_SECRET", "secret")
+	t.Setenv("FOODORA_CLIENT_SECRET", "secret")
 
 	// config set
 	{
@@ -186,21 +186,6 @@ func replaceStdin(input string) func() {
 		_ = r.Close()
 		os.Stdin = old
 	}
-}
-
-func setEnv(t *testing.T, k, v string) {
-	t.Helper()
-	old, had := os.LookupEnv(k)
-	if err := os.Setenv(k, v); err != nil {
-		t.Fatalf("setenv: %v", err)
-	}
-	t.Cleanup(func() {
-		if had {
-			_ = os.Setenv(k, old)
-		} else {
-			_ = os.Unsetenv(k)
-		}
-	})
 }
 
 func newFoodoraTestServer(t *testing.T) *httptest.Server {

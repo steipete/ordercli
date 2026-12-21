@@ -2,7 +2,7 @@
 
 ARG GO_VERSION=1.27.5
 ARG NPM_VERSION=12.2.3
-ARG PLAYWRIGHT_VERSION=1.66.0
+ARG PLAYWRIGHT_VERSION=1.66.1
 
 FROM golang:${GO_VERSION}-bookworm AS build
 WORKDIR /src
@@ -11,7 +11,7 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/ordercli ./cmd/ordercli
 
-FROM node:26.15.0-bookworm-slim
+FROM node:26.15.1-bookworm-slim
 ARG NPM_VERSION
 ARG PLAYWRIGHT_VERSION
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
