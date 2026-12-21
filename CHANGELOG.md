@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 0.2.5 (2026-12-21)
 
 **Highlights:** Deliveroo active orders now honor `--json` and handle reordered status pages without crashing. The Chrome cookie helper includes a security update for `tar`.
