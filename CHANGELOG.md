@@ -1,14 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.2.5 (2026-12-21)
+
+**Highlights:** Deliveroo active orders now honor `--json` and handle reordered status pages without crashing. The Chrome cookie helper includes a security update for `tar`.
 
 - Honor `deliveroo orders --json` when using the API and handle reordered public status sections without a panic.
 - Reject Glovo order IDs with trailing text instead of looking up a different order.
-- Update Playwright to 1.66.1 and the Docker Node runtime to 26.15.1.
-
-- Refresh Go terminal/system modules, Node, npm, Playwright, and the cookie helper’s patched tar dependency; build with Go 1.27.5 while retaining the Go 1.27.0 minimum.
-
 - Print a failed command's error once. Cobra already writes that error and the usage. Thanks @SebTardif.
+- Refresh Go terminal/system modules, Node, npm, Playwright, and the cookie helper’s patched tar dependency; build with Go 1.27.5 while retaining the Go 1.27.0 minimum.
+- Update Playwright to 1.66.1 and the Docker Node runtime to 26.15.1.
 
 ## 0.2.4 (2026-11-15)
 
