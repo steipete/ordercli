@@ -9,7 +9,7 @@ import (
 )
 
 func newHistoryCmd(st *state) *cobra.Command {
-	var totalLimit int
+	var limit int
 	var pageSize int
 	var include string
 	var pandagoEnabled bool
@@ -24,17 +24,7 @@ func newHistoryCmd(st *state) *cobra.Command {
 				return err
 			}
 
-			limit := totalLimit
-			if limit <= 0 {
-				limit = 20
-			}
-			ps := pageSize
-			if ps <= 0 {
-				ps = 20
-			}
-			if ps > 100 {
-				ps = 100
-			}
+			ps := min(pageSize, 100)
 
 			out := cmd.OutOrStdout()
 			ctx := cmd.Context()
@@ -85,7 +75,7 @@ func newHistoryCmd(st *state) *cobra.Command {
 		},
 	}
 
-	cmd.Flags().IntVar(&totalLimit, "limit", 20, "max orders to print")
+	cmd.Flags().IntVar(&limit, "limit", 20, "max orders to print")
 	cmd.Flags().IntVar(&pageSize, "page-size", 20, "page size (API limit)")
 	cmd.Flags().StringVar(&include, "include", "order_products,order_details", "include fields")
 	cmd.Flags().BoolVar(&pandagoEnabled, "pandago-enabled", false, "set pandago_enabled=true")

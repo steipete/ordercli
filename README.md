@@ -8,6 +8,8 @@ Config lives in your OS config dir by default; override for testing:
 ./ordercli --config /tmp/ordercli.json foodora config show
 ```
 
+Omit optional selectors to use their defaults. A blank or missing flag value fails before loading config or contacting a provider. For instance, `--address-id "$address"` with an empty variable stops a reorder. Use `--flag=value` for values beginning with `--`. Page sizes and limits must be positive, and offsets must be nonnegative.
+
 ## Install
 
 ```sh
@@ -199,6 +201,8 @@ Glovo requires a valid access token. The CLI stores it in the config file, masks
 ./ordercli glovo me
 ./ordercli glovo logout
 ```
+
+Use `ordercli glovo orders --watch --json --interval 30` to stream successive JSON snapshots. Polling errors go to stderr. Glovo intervals are positive whole seconds. Coordinates must be finite and within ±90 degrees latitude and ±180 degrees longitude.
 
 ## Safety
 

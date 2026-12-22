@@ -160,12 +160,11 @@ func TestFoodoraCLI_Flow_Login_History_Reorder(t *testing.T) {
 }
 
 func runCLI(cfgPath string, args []string, stdin string) (stdout string, stderr string, err error) {
-	root := newRoot()
+	root := newRoot(append([]string{"--config", cfgPath}, args...))
 	var out bytes.Buffer
 	var errOut bytes.Buffer
 	root.SetOut(&out)
 	root.SetErr(&errOut)
-	root.SetArgs(append([]string{"--config", cfgPath}, args...))
 
 	if stdin != "" {
 		restore := replaceStdin(stdin)

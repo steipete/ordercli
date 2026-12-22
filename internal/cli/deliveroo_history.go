@@ -123,7 +123,10 @@ func newDeliverooOrdersCmd(st *state) *cobra.Command {
 				return nil
 			}
 
-			if interval <= 0 || once {
+			if interval < 0 {
+				return fmt.Errorf("--interval must be nonnegative")
+			}
+			if interval == 0 || once {
 				return runOnce()
 			}
 
