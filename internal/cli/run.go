@@ -3,7 +3,9 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
+	"slices"
 
 	"github.com/spf13/cobra"
 
@@ -11,24 +13,39 @@ import (
 )
 
 func Run(ctx context.Context, args []string) error {
-	root := newRoot()
-	root.SetArgs(args)
+	root := newRoot(args)
 	root.SetContext(ctx)
 	return root.Execute()
 }
 
-func newRoot() *cobra.Command {
+func newRoot(argv []string) *cobra.Command {
 	var cfgPath string
 
 	cmd := &cobra.Command{
 		Use:     "ordercli",
 		Short:   "multi-provider order CLI",
 		Version: version.Version,
+		Args:    cobra.NoArgs,
+		RunE:    func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
 	}
+	cmd.SetArgs(slices.Clone(argv))
 	cmd.PersistentFlags().StringVar(&cfgPath, "config", "", "config path (default: OS config dir)")
 
 	st := &state{}
 	cmd.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
+		// Cobra asks for completions with an empty final word after a space.
+		if cmd.Name() == cobra.ShellCompRequestCmd {
+			return nil
+		}
+		if err := validateScope(cmd, argv, args); err != nil {
+			return err
+		}
+		if !cmd.HasParent() {
+			if cmd.Flags().Changed("config") {
+				return errors.New("expected a command after --config PATH")
+			}
+			return nil
+		}
 		st.configPath = cfgPath
 		return st.load()
 	}

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Reject blank selectors and order IDs before reading config or making requests, including empty reorder address overrides and history filters.
+- Reject invalid paging, Glovo coordinates and polling intervals. Keep terminal control sequences and errors out of Glovo watch JSON.
+- Update the Dockerfile frontend and pin CI actions, lint and GoReleaser versions.
+
 ## 0.2.5 (2026-12-21)
 
 **Highlights:** Deliveroo active orders now honor `--json` and handle reordered status pages without crashing. The Chrome cookie helper includes a security update for `tar`.

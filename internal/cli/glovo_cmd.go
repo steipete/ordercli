@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -107,10 +108,16 @@ func newGlovoConfigSetCmd(st *state) *cobra.Command {
 				changed = true
 			}
 			if cmd.Flags().Changed("lat") {
+				if math.IsNaN(lat) || math.Abs(lat) > 90 {
+					return fmt.Errorf("--lat must be between -90 and 90")
+				}
 				cfg.Latitude = lat
 				changed = true
 			}
 			if cmd.Flags().Changed("lon") {
+				if math.IsNaN(lon) || math.Abs(lon) > 180 {
+					return fmt.Errorf("--lon must be between -180 and 180")
+				}
 				cfg.Longitude = lon
 				changed = true
 			}
@@ -272,8 +279,7 @@ func newGlovoOrderCmd(st *state) *cobra.Command {
 			if len(order.Content.Body) > 0 {
 				fmt.Fprintln(out, "\nItems:")
 				for _, b := range order.Content.Body {
-					lines := strings.Split(b.Data, "\n")
-					for _, line := range lines {
+					for line := range strings.SplitSeq(b.Data, "\n") {
 						if line = strings.TrimSpace(line); line != "" {
 							fmt.Fprintf(out, "  - %s\n", line)
 						}
@@ -298,6 +304,9 @@ func newGlovoOrdersCmd(st *state) *cobra.Command {
 		Use:   "orders",
 		Short: "Show active orders (being delivered)",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if interval <= 0 || int64(interval) > int64(math.MaxInt64)/int64(time.Second) {
+				return fmt.Errorf("--interval must be a positive number of seconds within the supported duration range")
+			}
 			cl, err := newGlovoClient(st)
 			if err != nil {
 				return err
@@ -333,10 +342,12 @@ func newGlovoOrdersCmd(st *state) *cobra.Command {
 
 			if watch {
 				for {
-					fmt.Fprint(out, "\033[2J\033[H")
-					fmt.Fprintf(out, "Active Orders (refreshing every %ds, Ctrl+C to stop)\n\n", interval)
+					if !asJSON {
+						fmt.Fprint(out, "\033[2J\033[H")
+						fmt.Fprintf(out, "Active Orders (refreshing every %ds, Ctrl+C to stop)\n\n", interval)
+					}
 					if err := printOrders(); err != nil {
-						fmt.Fprintf(out, "Error: %v\n", err)
+						fmt.Fprintf(cmd.ErrOrStderr(), "Error: %v\n", err)
 					}
 					select {
 					case <-cmd.Context().Done():
