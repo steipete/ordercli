@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 0.2.6 (2026-12-22)
 
 **Highlights:** Foodora now stops a reorder when the address override is blank instead of silently using a saved address. Glovo watch JSON stays free of terminal controls and polling errors.
